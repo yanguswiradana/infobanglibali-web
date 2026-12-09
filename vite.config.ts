@@ -27,7 +27,7 @@ export default defineConfig({
         tailwindcss(),
     ]),
     server: {
-        host: 'localhost',
+        host: '127.0.0.1',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.
         watch: { ignored: ['**/storage/**', '**/target/**'] },
     },
