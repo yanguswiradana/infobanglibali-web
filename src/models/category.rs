@@ -1,4 +1,4 @@
-use laravel::model::{HasMany, model};
+use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 use crate::models::Post;
@@ -16,4 +16,16 @@ pub struct Category {
 
     #[has_many]
     pub posts: HasMany<Post>,
+}
+
+#[factory(Category)]
+pub struct CategoryFactory;
+
+impl CategoryFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Category> {
+        create!(Category {
+            name: fake.sentence(),
+            slug: fake.unique().slug(),
+        })
+    }
 }

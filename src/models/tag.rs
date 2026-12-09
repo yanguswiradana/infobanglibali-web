@@ -1,4 +1,4 @@
-use laravel::model::{BelongsToMany, model};
+use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 use crate::models::Post;
@@ -13,4 +13,16 @@ pub struct Tag {
 
     #[belongs_to_many]
     pub posts: BelongsToMany<Post>,
+}
+
+#[factory(Tag)]
+pub struct TagFactory;
+
+impl TagFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Tag> {
+        create!(Tag {
+            name: fake.word(),
+            slug: fake.unique().slug(),
+        })
+    }
 }

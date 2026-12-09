@@ -51,4 +51,8 @@ impl UserFactory {
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
     }
+
+    pub fn admin(self) -> Self {
+        self.state(|user, _| user.role(Role::Admin))
+    }
 }

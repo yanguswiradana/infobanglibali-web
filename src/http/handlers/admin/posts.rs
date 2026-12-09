@@ -1,0 +1,141 @@
+use laravel::auth::Authenticated;
+use laravel::inertia::{self, Page, props};
+use laravel::model::{create, update};
+use laravel::prelude::*;
+
+use crate::models::{Category, Post, PostPolicy, Tag, User};
+
+#[laravel::input(fills = Post)]
+#[validate(authorize(PostPolicy::create))]
+pub struct NewPost {
+    #[validate(required, max_length(255))]
+    pub title: String,
+    #[validate(required)]
+    pub body: String,
+    #[validate(required)]
+    pub category_id: u64,
+    pub excerpt: Option<String>,
+    pub cover: Option<String>,
+}
+
+#[laravel::input(fills = Post)]
+#[validate(authorize(PostPolicy::update, route("post")))]
+pub struct UpdatePost {
+    #[validate(required, max_length(255))]
+    pub title: String,
+    #[validate(required)]
+    pub body: String,
+    #[validate(required)]
+    pub category_id: u64,
+    pub excerpt: Option<String>,
+    pub cover: Option<String>,
+}
+
+#[laravel::auth::page(home)]
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    let mut query = Post::query().order_by(Post::updated_at.desc()).limit(50);
+    if !user.is_admin() {
+        query = query.filter(Post::user_id.eq(user.id));
+    }
+    let posts = query.with((Post::category, Post::user)).get().await?;
+
+    Ok(inertia::render("Admin/Posts/Index", props! { posts }))
+}
+
+pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    user.authorize(PostPolicy::create, ()).await?;
+
+    let categories = Category::query()
+        .order_by(Category::sort.asc())
+        .get()
+        .await?;
+    let tags = Tag::query().order_by(Tag::name.asc()).get().await?;
+
+    Ok(inertia::render(
+        "Admin/Posts/Form",
+        props! { categories, tags },
+    ))
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<NewPost>,
+) -> laravel::Result<Redirect> {
+    let slug = unique_slug(&input.title, None).await?;
+
+    create!(Post {
+        user: &user,
+        slug: slug,
+        ..input
+    })
+    .await?;
+
+    Ok(Redirect::to("/admin/posts"))
+}
+
+pub async fn edit(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<Page> {
+    user.authorize(PostPolicy::update, &post).await?;
+
+    let categories = Category::query()
+        .order_by(Category::sort.asc())
+        .get()
+        .await?;
+    let tags = Tag::query().order_by(Tag::name.asc()).get().await?;
+
+    Ok(inertia::render(
+        "Admin/Posts/Form",
+        props! { post, categories, tags },
+    ))
+}
+
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    mut post: Post,
+    Valid(input): Valid<UpdatePost>,
+) -> laravel::Result<Redirect> {
+    user.authorize(PostPolicy::update, &post).await?;
+
+    let slug = unique_slug(&input.title, Some(post.id)).await?;
+
+    update!(post {
+        title: input.title,
+        body: input.body,
+        category_id: input.category_id,
+        excerpt: input.excerpt,
+        cover: input.cover,
+        slug: slug,
+    })
+    .await?;
+
+    Ok(Redirect::to("/admin/posts"))
+}
+
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    post: Post,
+) -> laravel::Result<Redirect> {
+    user.authorize(PostPolicy::delete, &post).await?;
+
+    post.delete().await?;
+
+    Ok(Redirect::to("/admin/posts"))
+}
+
+async fn unique_slug(title: &str, ignore: Option<u64>) -> laravel::Result<String> {
+    let base = title.slug();
+    let mut slug = base.clone();
+    let mut n = 2;
+    while slug_taken(&slug, ignore).await? {
+        slug = format!("{base}-{n}");
+        n += 1;
+    }
+    Ok(slug)
+}
+
+async fn slug_taken(slug: &str, ignore: Option<u64>) -> laravel::Result<bool> {
+    let mut query = Post::query().filter(Post::slug.eq(slug.to_owned()));
+    if let Some(id) = ignore {
+        query = query.filter(Post::id.ne(id));
+    }
+    Ok(query.first().await?.is_some())
+}

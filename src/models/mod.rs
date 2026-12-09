@@ -6,10 +6,10 @@ mod setting;
 mod tag;
 mod user;
 
-pub use category::Category;
+pub use category::{Category, CategoryFactory};
 pub use comment::{Comment, CommentStatus};
 pub use media::Media;
-pub use post::{Post, PostStatus};
+pub use post::{Post, PostPolicy, PostStatus};
 pub use setting::Setting;
-pub use tag::Tag;
+pub use tag::{Tag, TagFactory};
 pub use user::{Role, User, UserFactory};
