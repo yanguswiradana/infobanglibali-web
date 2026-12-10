@@ -99,6 +99,22 @@ export default function FormPage({ post, categories, tags }: { post?: Post; cate
                         </div>
 
                         <div>
+                            <label htmlFor="cover_file" className="block text-sm font-medium">
+                                Atau unggah sampul (maks 5 MB, diproses di background)
+                            </label>
+                            <input
+                                id="cover_file"
+                                name="cover_file"
+                                type="file"
+                                accept="image/*"
+                                className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
+                            />
+                            {errors.cover_file && (
+                                <p className="mt-1 text-sm text-red-600">{errors.cover_file}</p>
+                            )}
+                        </div>
+
+                        <div>
                             <label htmlFor="publish_at" className="block text-sm font-medium">
                                 Jadwal tayang (WITA, kosongkan = draf tanpa jadwal)
                             </label>
