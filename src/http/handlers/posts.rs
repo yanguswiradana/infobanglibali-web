@@ -2,7 +2,7 @@ use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::models::{Category, Post, PostStatus};
+use crate::models::{Category, Comment, CommentStatus, Post, PostStatus};
 
 #[laravel::query]
 pub struct SearchQuery {
@@ -53,7 +53,16 @@ pub async fn index() -> laravel::Result<Page> {
 
 pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
     let post = Post::query()
-        .with((Post::category, Post::user, Post::tags))
+        .with((
+            Post::category,
+            Post::user,
+            Post::tags,
+            Post::comments.query(|comments| {
+                comments
+                    .filter(Comment::status.eq(CommentStatus::Approved))
+                    .order_by(Comment::created_at.asc())
+            }),
+        ))
         .filter(Post::slug.eq(slug) & Post::status.eq(PostStatus::Published))
         .first()
         .await?

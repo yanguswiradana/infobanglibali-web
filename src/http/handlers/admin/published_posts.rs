@@ -10,9 +10,15 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     user.authorize(PostPolicy::publish, ()).await?;
 
+    let now = laravel::now().timestamp();
+    let (status, published_at) = match post.published_at {
+        Some(at) if at > now => (PostStatus::Scheduled, Some(at)),
+        _ => (PostStatus::Published, Some(now)),
+    };
+
     update!(post {
-        status: PostStatus::Published,
-        published_at: laravel::now(),
+        status: status,
+        published_at: published_at,
     })
     .await?;
 

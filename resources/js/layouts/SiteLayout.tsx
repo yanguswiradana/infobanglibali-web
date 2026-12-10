@@ -40,7 +40,7 @@ export default function SiteLayout({ title, children }: { title: string; childre
                             </Link>
                             {user ? (
                                 <Link
-                                    href="/admin/posts"
+                                    href="/admin"
                                     className="rounded-full bg-info-500 px-3 py-1 text-white hover:bg-info-700"
                                 >
                                     Redaksi

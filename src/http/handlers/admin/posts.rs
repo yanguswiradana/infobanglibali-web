@@ -3,6 +3,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use crate::actions::posts::parse_wita_datetime;
 use crate::models::{Category, Post, PostPolicy, Tag, User};
 
 #[laravel::input(fills = Post)]
@@ -16,6 +17,10 @@ pub struct NewPost {
     pub category_id: u64,
     pub excerpt: Option<String>,
     pub cover: Option<String>,
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(date_format("%Y-%m-%dT%H:%M"))]
+    pub publish_at: Option<String>,
     #[fill(skip)]
     #[serde(default)]
     #[validate(bail, max_items(20), each(exists(Tag::id)))]
@@ -35,8 +40,19 @@ pub struct UpdatePost {
     pub cover: Option<String>,
     #[fill(skip)]
     #[serde(default)]
+    #[validate(date_format("%Y-%m-%dT%H:%M"))]
+    pub publish_at: Option<String>,
+    #[fill(skip)]
+    #[serde(default)]
     #[validate(bail, max_items(20), each(exists(Tag::id)))]
     pub tag_ids: Vec<u64>,
+}
+
+fn scheduled_at(publish_at: Option<&str>) -> laravel::Result<Option<laravel::time::Timestamp>> {
+    match publish_at.filter(|value| !value.is_empty()) {
+        Some(value) => Ok(Some(parse_wita_datetime(value)?)),
+        None => Ok(None),
+    }
 }
 
 #[laravel::auth::page(home)]
@@ -70,10 +86,12 @@ pub async fn store(
     Valid(input): Valid<NewPost>,
 ) -> laravel::Result<Redirect> {
     let slug = unique_slug(&input.title, None).await?;
+    let published_at = scheduled_at(input.publish_at.as_deref())?;
 
     let post = create!(Post {
         user: &user,
         slug: slug,
+        published_at: published_at,
         ..&input
     })
     .await?;
@@ -110,11 +128,13 @@ pub async fn update(
     user.authorize(PostPolicy::update, &post).await?;
 
     let slug = unique_slug(&input.title, Some(post.id)).await?;
+    let published_at = scheduled_at(input.publish_at.as_deref())?;
 
     post.tags().sync(&input.tag_ids).await?;
 
     update!(post {
         slug: slug,
+        published_at: published_at,
         ..&input
     })
     .await?;

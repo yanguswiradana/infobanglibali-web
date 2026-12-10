@@ -26,10 +26,20 @@ export interface Post {
     user?: SharedUser;
     category?: Category;
     tags?: Tag[];
+    comments?: Comment[];
 }
 
 export interface Tag {
     id: number;
     name: string;
     slug: string;
+}
+
+export interface Comment {
+    id: number;
+    author_name: string | null;
+    body: string;
+    status: 'pending' | 'approved' | 'rejected';
+    created_at: string;
+    post?: Post;
 }

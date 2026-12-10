@@ -2,6 +2,14 @@ import { Form } from '@inertiajs/react';
 import AdminLayout from '../../../layouts/AdminLayout';
 import type { Category, Post, Tag } from '../../../types';
 
+function toWitaInput(iso: string | null | undefined): string {
+    if (!iso) {
+        return '';
+    }
+    const wita = new Date(new Date(iso).getTime() + 8 * 3_600_000);
+    return wita.toISOString().slice(0, 16);
+}
+
 export default function FormPage({ post, categories, tags }: { post?: Post; categories: Category[]; tags: Tag[] }) {
     const editing = post !== undefined;
 
@@ -88,6 +96,20 @@ export default function FormPage({ post, categories, tags }: { post?: Post; cate
                                 className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
                             />
                             {errors.cover && <p className="mt-1 text-sm text-red-600">{errors.cover}</p>}
+                        </div>
+
+                        <div>
+                            <label htmlFor="publish_at" className="block text-sm font-medium">
+                                Jadwal tayang (WITA, kosongkan = draf tanpa jadwal)
+                            </label>
+                            <input
+                                id="publish_at"
+                                name="publish_at"
+                                type="datetime-local"
+                                defaultValue={toWitaInput(post?.published_at)}
+                                className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
+                            />
+                            {errors.publish_at && <p className="mt-1 text-sm text-red-600">{errors.publish_at}</p>}
                         </div>
 
                         <div>

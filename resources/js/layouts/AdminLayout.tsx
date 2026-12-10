@@ -15,8 +15,14 @@ export default function AdminLayout({ title, children }: { title: string; childr
                 <header className="border-b border-[#e3e3e0]">
                     <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
                         <div className="flex items-center gap-4">
-                            <Link href="/admin/posts" className="font-bold">
+                            <Link href="/admin" className="font-bold">
                                 Redaksi
+                            </Link>
+                            <Link href="/admin/posts" className="text-sm underline">
+                                Artikel
+                            </Link>
+                            <Link href="/admin/comments" className="text-sm underline">
+                                Komentar
                             </Link>
                             <Link href="/" className="text-sm underline">
                                 Lihat situs
