@@ -90,9 +90,30 @@ export default function FormPage({ post, categories, tags }: { post?: Post; cate
                             {errors.cover && <p className="mt-1 text-sm text-red-600">{errors.cover}</p>}
                         </div>
 
-                        <p className="text-xs text-neutral-500">
-                            Tag tersedia ({tags.length}) dipasang di tahap berikutnya.
-                        </p>
+                        <div>
+                            <span className="block text-sm font-medium">Topik (tag)</span>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                {tags.map((tag) => (
+                                    <label
+                                        key={tag.id}
+                                        className="flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1 text-sm has-checked:border-bangli-500 has-checked:bg-bangli-50"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            name="tag_ids[]"
+                                            value={tag.id}
+                                            defaultChecked={post?.tags?.some((t) => t.id === tag.id)}
+                                            className="accent-bangli-600"
+                                        />
+                                        #{tag.name}
+                                    </label>
+                                ))}
+                                {tags.length === 0 && (
+                                    <span className="text-sm text-neutral-500">Belum ada tag.</span>
+                                )}
+                            </div>
+                            {errors.tag_ids && <p className="mt-1 text-sm text-red-600">{errors.tag_ids}</p>}
+                        </div>
 
                         <button
                             type="submit"

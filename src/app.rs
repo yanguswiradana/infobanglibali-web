@@ -1,4 +1,5 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::head::{Feed, Head, OgType, TwitterCard};
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
@@ -20,6 +21,18 @@ pub fn configure() -> ApplicationBuilder {
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
+        })
+        .with_head(|head, config| {
+            head.defaults(
+                Head::new()
+                    .description("Kabar Bangli dan Bali: berita, budaya, dan event dari @infobanglibali.")
+                    .canonical()
+                    .og_type(OgType::Website)
+                    .og_site_name(&config.app.name)
+                    .twitter_card(TwitterCard::SummaryLargeImage)
+                    .theme_color("#8BC53E")
+                    .feed(Feed::rss("/rss.xml").title(&config.app.name)),
+            );
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {

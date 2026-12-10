@@ -24,7 +24,6 @@ pub async fn show_login() -> Page {
 }
 
 pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
-    // shortcut: tanpa throttle, tambah rate limit sebelum go-live.
     auth.attempt(&form.email, &form.password)
         .remember(form.remember)
         .await?;

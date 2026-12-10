@@ -5,6 +5,8 @@ export interface SharedUser {
     role: string;
 }
 
+export type SiteSettings = Record<string, string>;
+
 export interface Category {
     id: number;
     name: string;
@@ -23,6 +25,7 @@ export interface Post {
     published_at: string | null;
     user?: SharedUser;
     category?: Category;
+    tags?: Tag[];
 }
 
 export interface Tag {

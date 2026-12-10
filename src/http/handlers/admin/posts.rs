@@ -12,10 +12,14 @@ pub struct NewPost {
     pub title: String,
     #[validate(required)]
     pub body: String,
-    #[validate(required)]
+    #[validate(required, exists(Category::id))]
     pub category_id: u64,
     pub excerpt: Option<String>,
     pub cover: Option<String>,
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(bail, max_items(20), each(exists(Tag::id)))]
+    pub tag_ids: Vec<u64>,
 }
 
 #[laravel::input(fills = Post)]
@@ -25,10 +29,14 @@ pub struct UpdatePost {
     pub title: String,
     #[validate(required)]
     pub body: String,
-    #[validate(required)]
+    #[validate(required, exists(Category::id))]
     pub category_id: u64,
     pub excerpt: Option<String>,
     pub cover: Option<String>,
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(bail, max_items(20), each(exists(Tag::id)))]
+    pub tag_ids: Vec<u64>,
 }
 
 #[laravel::auth::page(home)]
@@ -63,18 +71,24 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let slug = unique_slug(&input.title, None).await?;
 
-    create!(Post {
+    let post = create!(Post {
         user: &user,
         slug: slug,
-        ..input
+        ..&input
     })
     .await?;
+
+    post.tags().sync(&input.tag_ids).await?;
 
     Ok(Redirect::to("/admin/posts"))
 }
 
-pub async fn edit(Authenticated(user): Authenticated<User>, post: Post) -> laravel::Result<Page> {
+pub async fn edit(
+    Authenticated(user): Authenticated<User>,
+    mut post: Post,
+) -> laravel::Result<Page> {
     user.authorize(PostPolicy::update, &post).await?;
+    post.load(Post::tags).await?;
 
     let categories = Category::query()
         .order_by(Category::sort.asc())
@@ -97,13 +111,11 @@ pub async fn update(
 
     let slug = unique_slug(&input.title, Some(post.id)).await?;
 
+    post.tags().sync(&input.tag_ids).await?;
+
     update!(post {
-        title: input.title,
-        body: input.body,
-        category_id: input.category_id,
-        excerpt: input.excerpt,
-        cover: input.cover,
         slug: slug,
+        ..&input
     })
     .await?;
 

@@ -1,3 +1,4 @@
+use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
@@ -17,6 +18,8 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .limit(12)
         .get()
         .await?;
+
+    head::merge(Head::new().title(&category.name));
 
     Ok(inertia::render("Category/Show", props! { category, posts }))
 }
